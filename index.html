@@ -19,7 +19,7 @@
         document.addEventListener('alpine:init', () => {
             Alpine.data('cardGame', () => ({
                 appName: 'CGP',
-                suits: [], // Blank slate: start with no default suits
+                suits: [], 
                 
                 // Suit Management State
                 isAddSuitOpen: false,
@@ -36,7 +36,7 @@
                 suitActionTrigger: 'on_draw',
                 generateCardCount: 1,
                 generateCardValue: 1,
-                generateCardDest: 'personalDeck', // Default to personal since market starts disabled
+                generateCardDest: 'personalDeck', 
                 availableSuitColors: [
                     'text-red-500', 'text-blue-500', 'text-green-500', 'text-purple-500',
                     'text-yellow-500', 'text-emerald-500', 'text-amber-500', 'text-cyan-500',
@@ -57,7 +57,7 @@
                 tableau: [],
                 playedCards: [],
                 discardPile: [],
-                trashedCards: [], // Safe holding zone for cards removed during play
+                trashedCards: [], 
                 
                 // Zone Visibility Toggles
                 enableMarketZone: false,
@@ -67,9 +67,9 @@
                 // Tableau Mechanics
                 tableauAllowedSuit: 'all', 
                 tableauStackingEnabled: false,
-                tableauStackingLimitType: 'global', // 'global', 'card_defined'
+                tableauStackingLimitType: 'global',
                 tableauStackingLimit: 3,
-                tableauHostSuit: 'all', // Restrict which suit can be a host
+                tableauHostSuit: 'all', 
 
                 // Drag and Drop State
                 draggedCard: null,
@@ -130,8 +130,8 @@
                 newActionValue: 1,
                 newActionUseCardValue: false,
                 newActionTarget: '',
-                newActionTargetActions: [], // Array for Restrict Action multiple selections
-                newActionTargetResources: [], // Array for Choice Action multiple selections
+                newActionTargetActions: [], 
+                newActionTargetResources: [], 
                 selectedActionToAdd: '',
                 selectedActionTrigger: 'on_draw',
                 availableActionTypes: [
@@ -160,13 +160,10 @@
                     'fa-feather', 'fa-crown', 'fa-flask', 'fa-book', 'fa-moon',
                     'fa-sun', 'fa-star', 'fa-coins', 'fa-gem', 'fa-clock', 
                     'fa-crosshairs', 'fa-shield-halved', 'fa-burst', 'fa-meteor',
-                    // Operators
                     'fa-plus', 'fa-minus', 'fa-xmark', 'fa-divide', 'fa-equals',
                     'fa-greater-than', 'fa-less-than', 'fa-percent',
-                    // Numbers
                     'fa-0', 'fa-1', 'fa-2', 'fa-3', 'fa-4',
                     'fa-5', 'fa-6', 'fa-7', 'fa-8', 'fa-9',
-                    // Zones & Actions
                     'fa-store', 'fa-table-cells-large', 'fa-layer-group', 'fa-hand', 
                     'fa-trash-can', 'fa-arrow-down', 'fa-arrow-up', 'fa-play', 
                     'fa-rotate-right', 'fa-ban', 'fa-hourglass-half', 'fa-hourglass-end'
@@ -217,8 +214,40 @@
                 discardHandAmount: 0,
                 drawOnEndTurn: false,
 
+                // --- HTML RENDER HELPERS ---
+                renderStandardCard(card) {
+                    if (!card) return '';
+                    if (card.isFaceDown) {
+                        return `<div class="absolute inset-0 bg-slate-700 rounded-lg border-4 border-white/10 flex items-center justify-center pointer-events-none"><i class="fa-solid fa-layer-group text-3xl opacity-20 text-white"></i></div>`;
+                    }
+                    
+                    let suitsHtml = '';
+                    const val = card.value || 0;
+                    for(let i = 0; i < val; i++) {
+                        suitsHtml += `<i class="fa-solid ${card.icon} ${card.color} text-lg"></i>`;
+                    }
+
+                    let effectsHtml = '';
+                    if (card.effectIcons && card.effectIcons.length > 0) {
+                        effectsHtml = `<div class="absolute bottom-1 w-full flex justify-center gap-1 px-1 flex-wrap opacity-70 pointer-events-none">`;
+                        card.effectIcons.forEach(eIcon => {
+                            effectsHtml += `<i class="fa-solid ${eIcon} text-slate-600 text-[10px]"></i>`;
+                        });
+                        effectsHtml += `</div>`;
+                    }
+
+                    return `
+                        <div class="flex flex-col h-full w-full relative rounded-lg overflow-hidden">
+                            <div class="p-2 text-xs font-bold text-slate-400">${val}</div>
+                            <div class="flex-1 flex items-center justify-center flex-wrap gap-1 p-2 content-center">
+                                ${suitsHtml}
+                            </div>
+                            ${effectsHtml}
+                        </div>
+                    `;
+                },
+
                 // --- DATA TRAVERSAL HELPERS ---
-                // Recursively extract all nested cards from an array of arrays/cards
                 extractAllCards(sourceArrays) {
                     const extracted = [];
                     const walk = (list) => {
@@ -232,7 +261,6 @@
                     return extracted;
                 },
 
-                // Getter for every single card currently tracked by the game state
                 get allGameCards() {
                     return this.extractAllCards([
                         ...this.marketDeck, ...this.marketRow, ...this.personalDeck, 
@@ -241,13 +269,11 @@
                     ]);
                 },
 
-                // Getter for only the cards physically active on the board/hand
                 get inPlayCards() {
                     return this.extractAllCards([
                         ...this.tableau, ...this.playedCards, ...this.marketRow, ...this.hand
                     ]);
                 },
-
 
                 get topDiscard() {
                     return this.discardPile.length > 0 ? this.discardPile[this.discardPile.length - 1] : null;
@@ -278,21 +304,16 @@
                     });
                 },
 
-                // Dynamically computes global market price changes based on cards currently in play
                 get activeMarketPriceModifier() {
                     let modifier = 0;
-
                     for (let card of this.inPlayCards) {
-                        // Suppress auras for face-down cards
                         if (card.isFaceDown) continue;
-
                         const suitDef = this.suits.find(s => s.name === card.suit);
                         const suitActions = suitDef ? (suitDef.actions || []) : [];
                         const allActions = [...(card.actions || []), ...suitActions];
                         
                         for (let act of allActions) {
                             if (act.trigger !== 'passive_aura') continue;
-
                             if (act.type === 'increase_market_price') {
                                 modifier += (act.useCardValue ? card.value : act.value);
                             } else if (act.type === 'decrease_market_price') {
@@ -303,26 +324,21 @@
                     return modifier;
                 },
 
-                // Combines permanent triggered price changes with active auras
                 get totalMarketPriceModifier() {
                     return this.permanentMarketPriceModifier + this.activeMarketPriceModifier;
                 },
 
-                // Dynamically checks if an action is currently suppressed by a card in play
                 isActionRestricted(actionId) {
                     for (let card of this.inPlayCards) {
-                        // Suppress auras for face-down cards
                         if (card.isFaceDown) continue;
-
                         const suitDef = this.suits.find(s => s.name === card.suit);
                         const suitActions = suitDef ? (suitDef.actions || []) : [];
                         const allActions = [...(card.actions || []), ...suitActions];
                         
                         for (let act of allActions) {
                             if (act.trigger !== 'passive_aura') continue;
-
                             if (act.type === 'restrict_action' && act.targetActions && act.targetActions.includes(actionId)) {
-                                return true; // Suppressed by an active aura!
+                                return true;
                             }
                         }
                     }
@@ -365,7 +381,6 @@
                     return tooltipParts.join('\n\n');
                 },
 
-                // Helper to flatten a card and its children into a 1D array
                 flattenCard(card) {
                     let flat = [card];
                     if (card.hostedCards && card.hostedCards.length > 0) {
@@ -377,7 +392,6 @@
                     return flat;
                 },
 
-                // Calculates correct visual index for positional costs based on slide direction
                 getVisualIndex(isPlaceholder, rawIndex) {
                     if (this.marketFlowDirection === 'left_to_right') {
                         if (isPlaceholder) return rawIndex;
@@ -388,11 +402,9 @@
                     }
                 },
 
-                // Simulated check for the Blueprint Visualizer in the settings panel
                 isBlueprintSlotFaceDown(visualIndex) {
                     let limit = parseInt(this.marketFacingLimit);
                     let isRightToLeft = this.marketFlowDirection === 'right_to_left';
-                    
                     let distanceFromEntry = isRightToLeft ? (this.marketSlotCount - 1 - visualIndex) : visualIndex;
 
                     if (limit === -1) {
@@ -411,19 +423,14 @@
 
                 init() {
                     this.setupGame();
-                    // Keep card dest aligned if market gets disabled
                     this.$watch('enableMarketZone', val => {
                         if (!val && this.generateCardDest === 'marketDeck') {
                             this.generateCardDest = 'personalDeck';
                         }
                     });
-                    
-                    // Watchers to auto-update market facings if settings change mid-game
                     this.$watch('marketEnterFaceDown', () => this.updateMarketFacings());
                     this.$watch('marketFacingLimit', () => this.updateMarketFacings());
                     this.$watch('marketFlowDirection', () => this.updateMarketFacings());
-                    
-                    // Watcher for dynamically altering the market size
                     this.$watch('marketSlotCount', (newVal, oldVal) => {
                         if (!newVal || newVal < 1) { this.marketSlotCount = 1; newVal = 1; }
                         if (this.marketFacingLimit === oldVal || this.marketFacingLimit > newVal) {
@@ -455,7 +462,6 @@
                 setupGame() {
                     const allCards = this.allGameCards;
                     
-                    // Wipe hosted arrays during reset to completely un-stack all cards
                     allCards.forEach(c => c.hostedCards = []);
                     
                     this.marketDeck = allCards.filter(c => c.originDeck === 'marketDeck' || !c.originDeck);
@@ -475,7 +481,6 @@
                     this.currentActionPoints = this.actionPointsLimit;
                     this.permanentMarketPriceModifier = 0;
                     
-                    // Reset all resource amounts to 0
                     this.resources.forEach(r => r.amount = 0);
                     
                     this.refillMarket();
@@ -499,7 +504,7 @@
                         description: '',
                         actions: [],
                         effectIcons: [],
-                        hostedCards: [], // Enable this card to be a host
+                        hostedCards: [], 
                         isFaceDown: false
                     };
                 },
@@ -521,7 +526,6 @@
                     let limit = parseInt(this.marketFacingLimit);
                     if (limit >= this.marketSlotCount || !this.marketRow || this.marketRow.length === 0) return;
 
-                    // Specific rule for targeting only the furthest card
                     if (limit === -1) {
                         if (this.marketFlowDirection === 'right_to_left') {
                             for (let i = 0; i < this.marketRow.length; i++) {
@@ -589,8 +593,6 @@
                     }
                 },
 
-                // --- Panel Handlers ---
-                
                 openCardDetail(card, editable = false) {
                     this.selectedCard = card;
                     this.isEditingCard = editable;
@@ -624,8 +626,6 @@
                     this.editingResourceId = null;
                     this.editingActionId = null;
                 },
-
-                // --- Suit & Deck Building Handlers ---
 
                 getSuitDistribution(suitName) {
                     const cards = this.cardsBySuit[suitName] || [];
@@ -681,25 +681,20 @@
                         return;
                     }
 
-                    // 1. Rename Suit object
                     const suit = this.suits.find(s => s.name === oldName);
                     if (suit) suit.name = newName;
 
-                    // 2. Rename on Cards
                     this.allGameCards.forEach(c => {
                         if (c.suit === oldName) c.suit = newName;
                     });
 
-                    // 3. Rename in Resources
                     this.resources.forEach(r => {
                         if (r.mappedSuit === oldName) r.mappedSuit = newName;
                     });
 
-                    // 4. Rename in Mechanics
                     if (this.tableauAllowedSuit === oldName) this.tableauAllowedSuit = newName;
                     if (this.tableauHostSuit === oldName) this.tableauHostSuit = newName;
 
-                    // 5. Update UI States
                     if (this.selectedSuitFilter === oldName) this.selectedSuitFilter = newName;
                     if (this.managingSuit === oldName) this.managingSuit = newName;
                     if (this.viewingStats === oldName) this.viewingStats = newName;
@@ -727,7 +722,6 @@
                 deleteSuit(suitName) {
                     this.suits = this.suits.filter(s => s.name !== suitName);
                     
-                    // Recursive purge to handle hosted cards
                     const purge = (arr) => {
                         return arr.filter(c => {
                             if (c.hostedCards) c.hostedCards = purge(c.hostedCards);
@@ -836,14 +830,12 @@
                         let importedCount = 0;
                         let errorCount = 0;
 
-                        // Skip the header row
                         for (let i = 1; i < lines.length; i++) {
                             const line = lines[i].trim();
                             if (!line) continue;
 
                             const cols = line.split(',').map(s => s.trim());
                             
-                            // Format check
                             const targetDeckStr = (cols[0] || '').toLowerCase();
                             const targetDeck = targetDeckStr === 'personal' ? 'personalDeck' : 'marketDeck';
                             
@@ -860,9 +852,6 @@
                             let costVal = parseInt(cols[3]);
                             if (isNaN(costVal)) costVal = suitDef.defaultCost ?? 1;
 
-                            // Handle versioned CSV format changes 
-                            // V13 -> 9 Cols
-                            // V14 -> 10 Cols (Adds CostResource at index 4)
                             let isNewFormat = cols.length >= 10;
                             
                             let costResourceName = isNewFormat ? cols[4].trim().toLowerCase() : '';
@@ -898,7 +887,6 @@
                             const validIcons = rawIcons.filter(icon => this.availableEffectIcons.includes(icon.trim()));
                             const validActions = [];
                             
-                            // Extract stacking limit if available (V15+)
                             let stackingLimitVal = suitDef.defaultStackingLimit ?? 3;
                             if (cols.length > 10) {
                                 let parsedLimit = parseInt(cols[10]);
@@ -970,7 +958,6 @@
                         const actions = (card.actions || []).map(a => `${a.name}:${a.trigger}`).join('|');
                         const stackingLimit = card.stackingLimit ?? 3;
                         
-                        // Map the internal Resource ID back to the human-readable Resource Name
                         const costResObj = this.resources.find(r => r.id == card.costResource);
                         const costResName = costResObj ? costResObj.name : '';
 
@@ -1151,7 +1138,6 @@
                 },
 
                 exportSettings() {
-                    // Deeply stringify and parse to ensure no internal reactive Proxy artifacts leak into the JSON export
                     const clean = (data) => JSON.parse(JSON.stringify(data));
 
                     const gameSettings = {
@@ -1229,14 +1215,12 @@
                             
                             this.resources = data.resources || [];
                             
-                            // Safely handle importing actionLibrary and target resource arrays
                             this.actionLibrary = (data.actionLibrary || []).map(a => {
                                 if (!a.targetResources) a.targetResources = [];
                                 if (!a.targetActions) a.targetActions = [];
                                 return a;
                             });
                             
-                            // Normalize suit names to guarantee case-insensitivity matches
                             this.suits = (data.suits || this.suits).map(s => { 
                                 if (s.name) s.name = s.name.toLowerCase();
                                 if (!s.actions) s.actions = []; 
@@ -1265,7 +1249,6 @@
                                 this.positionalMarketCosts = data.mechanics.market.positionalCosts ?? [3, 2, 1, 0, 0];
                                 this.marketCostResource = data.mechanics.market.costResource ?? '';
                                 
-                                // Safely pad positional costs array to avoid breaking UI if loading an older file
                                 while (this.positionalMarketCosts.length < this.marketSlotCount) {
                                     this.positionalMarketCosts.push(0);
                                 }
@@ -1299,32 +1282,26 @@
                                 this.trashedCards = data.decks.trashedCards || [];
                                 this.cardCounter = data.decks.cardCounter || 0;
                                 
-                                // Polyfill fallbacks for older configurations and ensure integrity
                                 const allCards = this.allGameCards;
 
                                 let highestId = 0;
 
                                 allCards.forEach(c => {
-                                    // 1. Re-sync the cardCounter to prevent duplicate ID overlaps
                                     if (c.id > highestId) highestId = c.id;
 
-                                    // 2. Normalize the Suit (prevent case discrepancies from hiding cards)
                                     if (c.suit) c.suit = c.suit.toLowerCase();
                                     const matchingSuit = this.suits.find(s => s.name === c.suit);
                                     
                                     if (!matchingSuit && this.suits.length > 0) {
-                                        // Recover orphaned cards if their suit was somehow deleted from the JSON
                                         c.suit = this.suits[0].name;
                                         c.icon = this.suits[0].icon;
                                         c.color = this.suits[0].color;
                                     }
 
-                                    // 3. Normalize the Origin Deck (prevent Reset Game from purging cards)
                                     if (c.originDeck === 'personal') c.originDeck = 'personalDeck';
                                     if (c.originDeck === 'market') c.originDeck = 'marketDeck';
-                                    if (!c.originDeck) c.originDeck = 'marketDeck'; // Safe default
+                                    if (!c.originDeck) c.originDeck = 'marketDeck'; 
 
-                                    // 4. Backwards compatibility for older JSON files
                                     if (c.cost === undefined) c.cost = this.suits.find(s=>s.name===c.suit)?.defaultCost ?? 1;
                                     if (c.costResource === undefined) c.costResource = this.suits.find(s=>s.name===c.suit)?.defaultCostResource || '';
                                     if (c.stackingLimit === undefined) c.stackingLimit = this.suits.find(s=>s.name===c.suit)?.defaultStackingLimit ?? 3;
@@ -1709,14 +1686,12 @@
                         return;
                     }
 
-                    // Prevent dropping a card inside itself
                     if (this.draggedCard.id === hostCard.id) {
                         this.draggedOverHostId = null;
                         this.clearDrag();
                         return;
                     }
 
-                    // Tag as target host and route through master drag-drop flow
                     this.targetHostCard = hostCard;
                     this.draggedOverHostId = null;
                     this.handleDrop('tableau_host'); 
@@ -1756,8 +1731,6 @@
                         }
                     } else if (toZone === 'tableau' || toZone === 'tableau_host') {
                         if (fromZone === 'hand' || fromZone === 'played' || fromZone === 'tableau') {
-                            
-                            // Remove from origin
                             if (fromZone === 'hand') this.hand = this.hand.filter(c => c.id !== card.id);
                             if (fromZone === 'played') this.playedCards = this.playedCards.filter(c => c.id !== card.id);
                             if (fromZone === 'tableau') this.removeFromTableau(card.id);
@@ -1780,8 +1753,6 @@
                     this.clearDrag();
                 },
 
-                // --- Interactions ---
-
                 canAffordMarketCard(card) {
                     if (this.marketCostType === 'none') return true;
                     
@@ -1790,7 +1761,7 @@
                         effectiveResource = card.costResource;
                     }
 
-                    if (!effectiveResource) return true; // Treat as free if no resource is assigned to avoid locking
+                    if (!effectiveResource) return true; 
 
                     const res = this.resources.find(r => r.id == effectiveResource);
                     if (!res) return true;
@@ -1809,7 +1780,6 @@
                         cost = this.positionalMarketCosts[visualIndex];
                     }
 
-                    // Ensure minimum cost stays at 0 regardless of negative aura modifiers
                     cost = Math.max(0, cost + this.totalMarketPriceModifier); 
 
                     return res.amount >= cost;
@@ -1882,7 +1852,7 @@
                         if (this.marketRefillTiming === 'immediate') {
                             this.refillMarket();
                         } else {
-                            this.updateMarketFacings(); // Ensure position-based flips trigger even if sliding empty slots
+                            this.updateMarketFacings();
                         }
                     }, 50);
                 },
@@ -1894,7 +1864,6 @@
                     }
                     this.hand = this.hand.filter(c => c.id !== card.id);
                     this.playedCards.push(card);
-                    
                     this.executeCardActions(card, 'on_play_played_cards');
                 },
 
